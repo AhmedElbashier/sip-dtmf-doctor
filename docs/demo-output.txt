@@ -1,0 +1,85 @@
+== traces/01-g711-clean.sip
+  caller (INVITE)  PCMU/8000(0) PCMA/8000(8) | te/8000 pt=101 ev=0-16
+  callee (200)     PCMU/8000(0) | te/8000 pt=101 ev=0-16
+  audio codec: PCMU/8000
+    INFO  EVENT_16              caller (INVITE): a=fmtp:101 0-16 includes 16 (flash from RFC 2833; reserved in RFC 4733). Harmless and very common.
+    INFO  EVENT_16              callee (200): a=fmtp:101 0-16 includes 16 (flash from RFC 2833; reserved in RFC 4733). Harmless and very common.
+    INFO  DUAL_PATH             RFC 4733 over PCMU/8000: the tones may ALSO be audible in the audio (RFC 7874 asks WebRTC senders to suppress them; other senders may not). Do not run in-band detection on top of RFC 4733 or digits can double.
+  Diagnosis:
+    -> caller -> callee: RFC 4733, send PT 101 telephone-event/8000, events 0-16, audio PCMU/8000
+    -> callee -> caller: RFC 4733, send PT 101 telephone-event/8000, events 0-16, audio PCMU/8000
+    -> DTMF negotiation looks correct in both directions.
+
+== traces/02-answer-drops-telephone-event.sip
+  caller (INVITE)  PCMU/8000(0) PCMA/8000(8) | te/8000 pt=101 ev=0-16
+  callee (200)     PCMU/8000(0) | no telephone-event
+  audio codec: PCMU/8000
+    ERROR TE_DROPPED_IN_ANSWER  The caller offered telephone-event/8000 (PT 101) but the answer dropped it. RFC 3264 section 7: the offerer MUST send using a format listed in the answer, so RFC 4733 is off in BOTH directions.
+    INFO  EVENT_16              caller (INVITE): a=fmtp:101 0-16 includes 16 (flash from RFC 2833; reserved in RFC 4733). Harmless and very common.
+    WARN  INBAND_ONLY           Without RFC 4733 digits must be detected in-band from PCMU/8000 audio. That works only if BOTH ends are configured for in-band (e.g. Asterisk dtmf_mode=inband) or SIP INFO.
+    INFO  INFO_ALLOWED          caller (INVITE) lists INFO in Allow. SIP INFO DTMF is possible, but it is "legacy INFO usage": proprietary bodies, no SDP or Recv-Info negotiation (RFC 6086 section 2), so both sides must be configured for it.
+    WARN  INFO_NOT_ALLOWED      callee (200) does not list INFO in Allow: SIP INFO DTMF towards it will likely be rejected.
+  Diagnosis:
+    -> caller -> callee: no RFC 4733; in-band tones over PCMU/8000 only if both ends detect in-band; receiver does not allow INFO
+    -> callee -> caller: no RFC 4733; in-band tones over PCMU/8000 only if both ends detect in-band; SIP INFO possible (receiver allows INFO)
+    -> KEY PRESSES WILL LIKELY BE LOST OR IGNORED (TE_DROPPED_IN_ANSWER).
+
+== traces/03-b2bua-payload-type-mismatch.sip
+  caller (INVITE)  PCMA/8000(8) PCMU/8000(0) | te/8000 pt=101 ev=0-15
+  callee (200)     PCMA/8000(8) | te/8000 pt=96 ev=0-15
+  audio codec: PCMA/8000
+    WARN  TE_PT_MISMATCH        telephone-event/8000 is PT 101 in the offer but PT 96 in the answer. Legal (RFC 3264 section 6.1 only says SHOULD match), but each side must send with the OTHER side's number: caller -> callee uses 96, callee -> caller uses 101. A stack or B2BUA that reuses its own number sends digits the far end discards.
+    INFO  DUAL_PATH             RFC 4733 over PCMA/8000: the tones may ALSO be audible in the audio (RFC 7874 asks WebRTC senders to suppress them; other senders may not). Do not run in-band detection on top of RFC 4733 or digits can double.
+  Diagnosis:
+    -> caller -> callee: RFC 4733, send PT 96 telephone-event/8000, events 0-15, audio PCMA/8000
+    -> callee -> caller: RFC 4733, send PT 101 telephone-event/8000, events 0-15, audio PCMA/8000
+    -> DTMF can work, but depends on configuration (TE_PT_MISMATCH).
+
+== traces/04-webrtc-opus-te8000-only.sdp
+  offer            opus/48000(111) PCMU/8000(0) PCMA/8000(8) | te/8000 pt=126 ev=0-15, te/48000 pt=110 ev=0-15
+  answer           opus/48000(111) | te/8000 pt=126 ev=0-15
+  audio codec: opus/48000
+    ERROR TE_RATE_MISMATCH      Audio is opus/48000 but telephone-event is only negotiated at 8000 Hz. RFC 4733 section 2.5.1.2: events MUST share the audio stream's timestamp base. JSEP (RFC 9429 section 5.10) disables DTMF for codecs without a telephone-event at the same clock rate, so a browser will not send digits at all.
+    ERROR INBAND_COMPRESSED     Without RFC 4733 the only media path for digits is in-band tones inside opus/48000. RFC 4733 section 1.2: low-rate codecs cannot be guaranteed to reproduce tones well enough for automatic recognition.
+  Diagnosis:
+    -> offerer -> answerer: telephone-event clock rate does not match the audio codec; in-band tones over opus/48000 are UNRELIABLE
+    -> answerer -> offerer: telephone-event clock rate does not match the audio codec; in-band tones over opus/48000 are UNRELIABLE
+    -> KEY PRESSES WILL LIKELY BE LOST OR IGNORED (TE_RATE_MISMATCH, INBAND_COMPRESSED).
+
+== traces/05-g729-no-telephone-event.sip
+  caller (INVITE)  G729/8000(18) PCMU/8000(0) | no telephone-event
+  callee (200)     G729/8000(18) | no telephone-event
+  audio codec: G729/8000
+    WARN  TE_NOT_OFFERED        Neither side lists telephone-event: RFC 4733 DTMF is off. Digits can only travel as in-band tones or SIP INFO.
+    ERROR INBAND_COMPRESSED     Without RFC 4733 the only media path for digits is in-band tones inside G729/8000. RFC 4733 section 1.2: low-rate codecs cannot be guaranteed to reproduce tones well enough for automatic recognition.
+    INFO  INFO_ALLOWED          caller (INVITE) lists INFO in Allow. SIP INFO DTMF is possible, but it is "legacy INFO usage": proprietary bodies, no SDP or Recv-Info negotiation (RFC 6086 section 2), so both sides must be configured for it.
+    INFO  INFO_ALLOWED          callee (200) lists INFO in Allow. SIP INFO DTMF is possible, but it is "legacy INFO usage": proprietary bodies, no SDP or Recv-Info negotiation (RFC 6086 section 2), so both sides must be configured for it.
+  Diagnosis:
+    -> caller -> callee: no RFC 4733; in-band tones over G729/8000 are UNRELIABLE; SIP INFO possible (receiver allows INFO)
+    -> callee -> caller: no RFC 4733; in-band tones over G729/8000 are UNRELIABLE; SIP INFO possible (receiver allows INFO)
+    -> KEY PRESSES WILL LIKELY BE LOST OR IGNORED (INBAND_COMPRESSED).
+
+== traces/06-rfc4733-plus-sip-info.sip
+  caller (INVITE)  PCMA/8000(8) | te/8000 pt=101 ev=0-15
+  callee (200)     PCMA/8000(8) | te/8000 pt=101 ev=0-15
+  audio codec: PCMA/8000
+    WARN  DUPLICATE_RISK        RFC 4733 is negotiated AND the trace carries 1 SIP INFO DTMF request(s). If the receiver honours both, every key press can count twice.
+    INFO  INFO_DTMF             SIP INFO from 1006: application/dtmf-relay Signal=5 Duration=160
+  Diagnosis:
+    -> caller -> callee: RFC 4733, send PT 101 telephone-event/8000, events 0-15, audio PCMA/8000
+    -> callee -> caller: RFC 4733, send PT 101 telephone-event/8000, events 0-15, audio PCMA/8000
+    -> DTMF can work, but depends on configuration (DUPLICATE_RISK).
+
+== traces/07-fmtp-edge-cases.sdp
+  offer            G722/8000(9) | te/8000 pt=101
+  answer           G722/8000(9) | te/8000 pt=101 ev=0-9
+  audio codec: G722/8000
+    INFO  EVENTS_DEFAULT        offer: telephone-event/8000 (PT 101) has no a=fmtp, so the sender SHOULD assume events 0-15 only (RFC 4733 section 2.5.1.1).
+    ERROR EVENTS_MISSING_DIGITS answer: a=fmtp:101 0-9 does not accept events 10-11 (0-9 are digits, 10 is *, 11 is #). The peer must not send them.
+    INFO  DUAL_PATH             RFC 4733 over G722/8000: the tones may ALSO be audible in the audio (RFC 7874 asks WebRTC senders to suppress them; other senders may not). Do not run in-band detection on top of RFC 4733 or digits can double.
+  Diagnosis:
+    -> offerer -> answerer: RFC 4733, send PT 101 telephone-event/8000, events 0-9, audio G722/8000
+    -> answerer -> offerer: RFC 4733, send PT 101 telephone-event/8000, events 0-15 (default), audio G722/8000
+    -> KEY PRESSES WILL LIKELY BE LOST OR IGNORED (EVENTS_MISSING_DIGITS).
+
+exit code: 2

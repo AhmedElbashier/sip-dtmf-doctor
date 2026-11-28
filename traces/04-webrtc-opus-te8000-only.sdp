@@ -1,0 +1,31 @@
+# SYNTHETIC example written for this repo. Raw SDP offer/answer, no SIP headers.
+# Offer: a browser-style audio section (Opus first, telephone-event at 8000 AND 48000,
+# modelled on the JSEP examples in RFC 9429). ICE/DTLS lines trimmed.
+# Answer: a gateway keeps Opus but only telephone-event/8000. Opus runs at 48000, so there
+# is no telephone-event with the same clock rate: JSEP disables DTMF sending.
+v=0
+o=- 4400004 2 IN IP4 0.0.0.0
+s=-
+t=0 0
+m=audio 9 UDP/TLS/RTP/SAVPF 111 0 8 126 110
+c=IN IP4 0.0.0.0
+a=rtpmap:111 opus/48000/2
+a=fmtp:111 minptime=10;useinbandfec=1
+a=rtpmap:0 PCMU/8000
+a=rtpmap:8 PCMA/8000
+a=rtpmap:126 telephone-event/8000
+a=rtpmap:110 telephone-event/48000
+a=fmtp:126 0-15
+a=fmtp:110 0-15
+a=sendrecv
+---
+v=0
+o=- 7400004 7400004 IN IP4 203.0.113.40
+s=gateway
+t=0 0
+m=audio 40004 UDP/TLS/RTP/SAVPF 111 126
+c=IN IP4 203.0.113.40
+a=rtpmap:111 opus/48000/2
+a=rtpmap:126 telephone-event/8000
+a=fmtp:126 0-15
+a=sendrecv

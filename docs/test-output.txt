@@ -1,0 +1,36 @@
+
+> sip-dtmf-doctor@0.1.0 test
+> node --test "test/*.test.ts"
+
+✔ 01 clean G.711: RFC 4733 both ways on PT 101, no errors or warnings (5.647922ms)
+✔ 02 answer drops telephone-event: RFC 4733 off both ways, INFO not allowed by the IVR (0.705673ms)
+✔ 03 B2BUA payload-type mismatch: each side sends with the OTHER side's number (0.462631ms)
+✔ 04 WebRTC Opus with telephone-event/8000 only: clock-rate mismatch (0.416131ms)
+✔ 04b same call, answer keeps telephone-event/48000: fixed (0.441516ms)
+✔ 05 G.729 without telephone-event: in-band over a compressed codec (0.381878ms)
+✔ 06 RFC 4733 plus SIP INFO: duplicate-digit risk, INFO digit extracted (0.421065ms)
+✔ 07 fmtp edge cases: missing fmtp means 0-15; a receiver without * and # is an error (0.291636ms)
+✔ G.722 + telephone-event/8000 is NOT a clock-rate mismatch (RFC 3551 rate quirk) (0.192876ms)
+✔ sendonly offer (hold): no DTMF expected from answerer to offerer (0.202611ms)
+✔ no common codec and missing answer are reported, not thrown (0.149769ms)
+✔ rtpmap, fmtp and m= order are parsed (CRLF input) (1.434116ms)
+✔ static payload types without rtpmap come from the RFC 3551 table (G722 is 8000 on purpose) (0.204092ms)
+✔ opus channels and rate are read from rtpmap (0.128941ms)
+✔ direction: media-level wins, session-level is the fallback (0.177272ms)
+✔ only the first audio m= line is analysed; video attributes do not leak in (0.106203ms)
+✔ not SDP returns null (0.067269ms)
+✔ parseEvents handles ranges, singles and rejects junk (0.206908ms)
+✔ formatEvents compacts back to ranges (0.115135ms)
+✔ compact headers and folded Allow are understood (2.123128ms)
+✔ no Allow header means "unknown", not "INFO forbidden" (0.307064ms)
+✔ legacy INFO bodies: application/dtmf-relay and application/dtmf (0.459044ms)
+✔ looksLikeSip tells SIP from raw SDP (0.323298ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 119.868176
+node v24.22.1

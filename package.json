@@ -1,0 +1,17 @@
+{
+  "name": "sip-dtmf-doctor",
+  "version": "0.1.0",
+  "description": "Explain why an IVR ignores key presses: reads a SIP INVITE + 200 OK (or an SDP offer/answer) and reports the negotiated DTMF method per direction, telephone-event payload type and clock-rate mismatches, and in-band DTMF over compressed codecs.",
+  "type": "module",
+  "bin": { "sip-dtmf-doctor": "src/cli.ts" },
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "demo": "node src/cli.ts traces/*.sip --color"
+  },
+  "keywords": ["sip", "sdp", "dtmf", "rfc4733", "rfc2833", "telephone-event", "ivr", "voip", "asterisk", "freeswitch", "kamailio", "webrtc"],
+  "author": "Ahmed Elbashier",
+  "license": "MIT",
+  "devDependencies": { "typescript": "~5.9.3", "@types/node": "^22.0.0" }
+}
