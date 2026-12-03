@@ -64,6 +64,14 @@ test('06 RFC 4733 plus SIP INFO: duplicate-digit risk, INFO digit extracted', ()
   assert.deepEqual(d.infoDigits.map((i) => [i.signal, i.duration, i.from]), [['5', 160, '1006']]);
 });
 
+test('06 INFO digit keeps its sender when From uses an upper-case SIP: scheme or sips:', () => {
+  const text = readFileSync(new URL('../traces/06-rfc4733-plus-sip-info.sip', import.meta.url), 'utf8');
+  for (const scheme of ['SIP', 'sips']) {
+    const d = analyzeTrace(text.replaceAll('<sip:1006@', `<${scheme}:1006@`));
+    assert.deepEqual(d.infoDigits.map((i) => i.from), ['1006'], scheme);
+  }
+});
+
 test('07 fmtp edge cases: missing fmtp means 0-15; a receiver without * and # is an error', () => {
   const d = trace('07-fmtp-edge-cases.sdp');
   assert.ok(codes(d, 'info').includes('EVENTS_DEFAULT'));

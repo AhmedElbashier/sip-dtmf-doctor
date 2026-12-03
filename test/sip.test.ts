@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSipMessage, allowedMethods, parseInfoDtmf, looksLikeSip } from '../src/sip.ts';
+import { parseSipMessage, allowedMethods, parseInfoDtmf, looksLikeSip, uriUser } from '../src/sip.ts';
 
 test('compact headers and folded Allow are understood', () => {
   const m = parseSipMessage('INVITE sip:5000@198.51.100.20 SIP/2.0\r\nv: SIP/2.0/UDP 192.0.2.1:5060;branch=z9hG4bK-x\r\nc: application/sdp\r\nAllow: INVITE, ACK,\r\n  BYE, INFO\r\n\r\nv=0\r\n');
@@ -26,4 +26,17 @@ test('looksLikeSip tells SIP from raw SDP', () => {
   assert.equal(looksLikeSip('SIP/2.0 200 OK\n'), true);
   assert.equal(looksLikeSip('\nINVITE sip:x@192.0.2.1 SIP/2.0\n'), true);
   assert.equal(looksLikeSip('v=0\no=- 1 1 IN IP4 192.0.2.1'), false);
+});
+
+test('uriUser: user part of From/To values, case-insensitive scheme', () => {
+  assert.equal(uriUser('<sip:1006@pbx.example.com>;tag=1'), '1006');
+  assert.equal(uriUser('"Desk" <SIP:1006@pbx.example.com>;tag=1'), '1006');
+  assert.equal(uriUser('<sips:alice@example.com>'), 'alice');
+  assert.equal(uriUser('sip:1006@pbx.example.com;tag=1'), '1006');
+  assert.equal(uriUser('"sip:spoof" <sip:1006@pbx.example.com>'), '1006');
+  assert.equal(uriUser('<sip:1006:secret@pbx.example.com>'), '1006');
+  assert.equal(uriUser('<TEL:+15551234567;phone-context=example.com>'), '+15551234567');
+  assert.equal(uriUser('<sip:pbx.example.com>'), undefined);
+  assert.equal(uriUser('<mailto:a@example.com>'), undefined);
+  assert.equal(uriUser(undefined), undefined);
 });

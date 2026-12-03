@@ -61,6 +61,23 @@ export function header(msg: SipMessage, name: string): string | undefined {
   return msg.headers.find((h) => h.name === want)?.value;
 }
 
+/**
+ * User part of the URI in a From/To/Contact value, e.g. "1006" from
+ * `"Desk" <SIP:1006@pbx.example.com>;tag=1`. Takes the URI from inside <...>
+ * when present so a display name containing "sip:" is not picked up. The
+ * scheme is case-insensitive (RFC 3261 section 19.1.4) and may be sip, sips
+ * or tel; for tel the number is returned. Undefined when there is no user part.
+ */
+export function uriUser(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const uri = /<([^>]*)>/.exec(value)?.[1] ?? value.split(';', 1)[0];
+  const m = /^\s*(sips?|tel):([^@;?>\s]+)(@)?/i.exec(uri);
+  if (!m) return undefined;
+  if (m[1].toLowerCase() === 'tel') return m[2];
+  if (!m[3]) return undefined; // sip:host has no user part
+  return m[2].split(':', 1)[0]; // drop an RFC 3261 user:password
+}
+
 /** Method tokens from all Allow headers (comma separated, possibly repeated). */
 export function allowedMethods(msg: SipMessage): string[] | undefined {
   const vals = msg.headers.filter((h) => h.name === 'allow').map((h) => h.value);

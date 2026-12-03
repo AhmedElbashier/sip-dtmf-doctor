@@ -1,4 +1,4 @@
-import { looksLikeSip, parseSipMessage, allowedMethods, parseInfoDtmf, header, type InfoDtmf } from './sip.ts';
+import { looksLikeSip, parseSipMessage, allowedMethods, parseInfoDtmf, header, uriUser, type InfoDtmf } from './sip.ts';
 import { parseSdp, parseEvents, formatEvents, type AudioMedia, type PayloadFormat } from './sdp.ts';
 
 export type Severity = 'error' | 'warn' | 'info' | 'ok';
@@ -83,7 +83,7 @@ export function analyzeTrace(text: string): Diagnosis {
       const msg = parseSipMessage(block);
       const info = parseInfoDtmf(msg);
       if (info) {
-        const from = /<?sip:([^@>;]+)/.exec(header(msg, 'from') ?? '')?.[1] ?? '?';
+        const from = uriUser(header(msg, 'from')) ?? '?';
         infoDigits.push({ ...info, from });
         continue;
       }
